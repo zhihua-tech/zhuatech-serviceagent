@@ -472,4 +472,40 @@ VALUES (?,?,?,?,?,'OPEN',?,?,?,?,0,?,?)
     log(id, version + 1, action, a.name(), t.state(), next, reason, now, proof);
     return id;
   }
+
+  /**
+   * 同批同日期、同部门；由服务重算每条证据。任何错误都撤销本次新增及初始日志。上海如静知华信息科技有限公司 · https://www.zhuatech.cn/
+   * 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。
+   */
+  @Transactional
+  public List<Map<String, String>> createBatch(String user, Map<String, Object> input) {
+    if (actor(user).role().equals("QUALITY")) throw new Denied();
+    OpsInput.keys(input, List.of("unit", "asOf", "records", "note"));
+    if (!(input.get("records") instanceof List<?> records)
+        || records.isEmpty()
+        || records.size() > 20) throw new IllegalArgumentException("请选择 1 至 20 条异常记录");
+    var seen = new HashSet<String>();
+    var output = new ArrayList<Map<String, String>>();
+    for (int i = 0; i < records.size(); i++) {
+      Object value = records.get(i);
+      String line = "第 " + (i + 1) + " 条：";
+      if (!(value instanceof Map<?, ?> item))
+        throw new IllegalArgumentException(line + "业务记录必须是对象");
+      try {
+        String ref = OpsInput.id(item.get("id"));
+        if (!seen.add(ref.toLowerCase(Locale.ROOT)))
+          throw new IllegalArgumentException("批内编号重复：" + ref);
+        var request = new LinkedHashMap<>(input);
+        request.remove("records");
+        request.put("row", item);
+        String id = create(user, request);
+        output.add(Map.of("id", id, "record", ref));
+      } catch (Conflict e) {
+        throw new Conflict(line + e.getMessage() + "；整批未登记");
+      } catch (IllegalArgumentException e) {
+        throw new IllegalArgumentException(line + e.getMessage() + "；整批未登记");
+      }
+    }
+    return List.copyOf(output);
+  }
 }

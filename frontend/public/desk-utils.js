@@ -63,3 +63,26 @@ export function deadlineTotals(bands,matched){
   if(!Number.isSafeInteger(sum)||sum!==matched)throw new Error('台账汇总已变化，请刷新')
   return Object.freeze(result)
 }
+
+/** 当前页与本次核算的原始快照必须一一对应，不能把结果里的派生字段当作原始证据。上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export function flaggedPage(input, results){
+  if(!input || !Array.isArray(input.records) || !Array.isArray(results)) return []
+  const rows=new Map(input.records.map(x=>[x.id,x]))
+  const unique=new Set()
+  const eligible=[]
+  for(const result of results){
+    if(!['HOLD','REVIEW'].includes(result.decision)) continue
+    if(!rows.has(result.id) || unique.has(result.id)) throw new Error('记录编号与核算快照不一致，请重新核算')
+    unique.add(result.id)
+    eligible.push({record:rows.get(result.id),status:result.decision,basis:result.reason})
+  }
+  return eligible
+}
+
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export function pickedRows(options,flags){
+  if(flags.length!==options.length)throw new Error('选择与当前页不匹配')
+  const rows=options.filter((_,i)=>flags[i]===true).map(it=>it.record)
+  if(!rows.length||rows.length>20)throw new Error('请选择 1 至 20 条记录')
+  return rows
+}

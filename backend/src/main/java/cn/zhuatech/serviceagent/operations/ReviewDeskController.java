@@ -45,6 +45,12 @@ public class ReviewDeskController {
   }
 
   /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+  @PostMapping(value = "/batch", consumes = "application/json")
+  public ResponseEntity<?> batch(Authentication auth, HttpServletRequest req) {
+    return ok(Map.of("registered", desk.createBatch(auth.getName(), body(req))));
+  }
+
+  /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
   @PostMapping(value = "/{id}/actions", consumes = "application/json")
   public ResponseEntity<?> act(
       Authentication auth, @PathVariable String id, HttpServletRequest req) {

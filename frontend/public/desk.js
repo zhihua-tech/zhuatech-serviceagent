@@ -1,5 +1,5 @@
 /* 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
-import {deadlineTotals,states,verbs,roles,splitEvidence,draft,bodyFor,pages,diff} from './desk-utils.js';
+import {flaggedPage,pickedRows,deadlineTotals,states,verbs,roles,splitEvidence,draft,bodyFor,pages,diff} from './desk-utils.js';
 
 /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
 export function attachDesk({request, guarded, status, schema, token, checkedPayload, format}) {
@@ -35,6 +35,9 @@ export function attachDesk({request, guarded, status, schema, token, checkedPayl
 
   /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
   function clear() {
+    const batch=$('open-page-batch')
+    if(batch){batch.hidden=true;batch.onclick=null}
+
     $('desk-day').textContent=''
     $('desk-timing').querySelectorAll('[data-window]').forEach(b=>{
       b.querySelector('strong').textContent='0'
@@ -212,6 +215,75 @@ export function attachDesk({request, guarded, status, schema, token, checkedPayl
   }
 
   /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+  function renderBatch(rows) {
+    const trigger=$('open-page-batch')
+    if(!trigger)return
+    trigger.hidden=true
+    trigger.onclick=null
+    if(!desk?.canOpen || !desk.units.length || !checkedPayload())return
+    const eligible=rows.filter(r=>r.decision==='REVIEW'||r.decision==='HOLD')
+    if(eligible.length<2)return
+    trigger.textContent='登记本页异常（'+eligible.length+'）'
+    trigger.hidden=false
+    trigger.onclick=()=>work(async()=>{
+      ensureSession()
+      const snapshot=checkedPayload()
+      const choices=flaggedPage(snapshot,eligible)
+      show('批量登记异常')
+      content.append(el('p','核对日期 '+snapshot.asOf+'　·　请选择同一部门的记录，最多 20 条。'))
+      const deptLabel=el('label','所属部门'), dept=el('select')
+      if(desk.units.length>1)dept.add(new Option('请选择部门',''))
+      for(const unit of desk.units)dept.add(new Option(unit.name+' / '+unit.code,unit.code))
+      deptLabel.append(dept)
+      content.append(deptLabel)
+      const group=el('fieldset','','desk-batch')
+      const summary=el('legend')
+      group.append(summary)
+      const checks=choices.map((choice,index)=>{
+        const label=el('label'),check=el('input')
+        check.type='checkbox'
+        check.checked=index<20
+        label.append(check,el('b',choice.record.id),el('span',choice.status==='HOLD'?'暂不满足':'需复核'),el('span',choice.basis))
+        group.append(label)
+        return check
+      })
+      content.append(group)
+      const reason=noteBox('共同原因 / 依据')
+      const footer=el('div','','case-bar')
+      const confirm=button('确认登记',()=>work(async()=>{
+        if(checkedPayload()!==snapshot)throw new Error('原始输入已变化，请重新核算')
+        if(!dept.value)throw new Error('请选择所属部门')
+        const selected=pickedRows(choices,checks.map(x=>x.checked))
+        const note=reason.value.trim()
+        if(note.length<4)throw new Error('登记原因至少四个字')
+        const result=await access('/batch',{unit:dept.value,asOf:snapshot.asOf,note,records:selected})
+        show('登记结果')
+        content.append(el('p','已登记 '+result.registered.length+' 条异常，选择编号查看处置记录。'))
+        const list=el('ol')
+        for(const info of result.registered){
+          const line=el('li')
+          line.append(button(info.record,()=>work(()=>detail(info.id)),'link-action'))
+          list.append(line)
+        }
+        content.append(list,button('关闭',close))
+        status('已完成登记。','success')
+        await reload()
+      }),'primary')
+      const update=()=>{
+        const picked=checks.filter(x=>x.checked).length
+        summary.textContent='已选择 '+picked+' / '+checks.length+' 条'
+        confirm.disabled=picked<1||picked>20
+      }
+      for(const check of checks)check.onchange=update
+      update()
+      footer.append(button('取消',close),confirm)
+      content.append(footer)
+    })
+  }
+
+
+  /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
   function register(id) {
     if (!session) return;
     const payload = checkedPayload();
@@ -364,5 +436,5 @@ export function attachDesk({request, guarded, status, schema, token, checkedPayl
   $('desk-more').onclick=()=>work(async()=>{await reload(current+1);status('查询完成。','success');});
   $('case-exit').onclick=close;
   panel.addEventListener('cancel', e=>{e.preventDefault();close();});
-  return {start,clear,registerAction,updatePager};
+  return {start,clear,registerAction,renderBatch,updatePager};
 }

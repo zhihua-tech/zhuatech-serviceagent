@@ -95,3 +95,12 @@ body:has(#case-panel[open]) {overflow:hidden}
 #desk-timing button[data-window=OVERDUE]:not([aria-pressed=true]) strong{color:#b54125}
 #desk-day{font-size:12px;color:#54677f;margin-left:auto}
 @media(max-width:720px){#desk-timing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#desk-day{grid-column:1/-1;margin-left:0}#desk-timing button{min-height:36px}}
+#open-page-batch[hidden]{display:none!important}
+#case-panel .desk-batch {margin:12px 0 0;padding:0;border:1px solid #d8e1ed;max-height:270px;overflow:auto}
+#case-panel .desk-batch legend {font-size:12px;padding:0 7px;color:#455b77}
+#case-panel .desk-batch label {display:grid;grid-template-columns:18px 130px 90px 1fr;gap:8px;align-items:start;margin:0;padding:9px 12px;border-bottom:1px solid #e6ecf3;cursor:pointer}
+#case-panel .desk-batch label:hover{background:#f3f8ff}
+#case-panel .desk-batch label:last-child{border-bottom:none}
+#case-panel .desk-batch span,#case-panel .desk-batch b {word-break:break-word;white-space:normal;font-size:13px}
+#case-panel .desk-batch input[type=checkbox] {width:14px;height:14px;min-width:0;appearance:auto;accent-color:#2566cf;margin:2px 0 0;padding:0}
+@media(max-width:740px){#case-panel .desk-batch label{grid-template-columns:18px minmax(0,1fr) max-content}#case-panel .desk-batch span:last-child{grid-column:2/4}}
