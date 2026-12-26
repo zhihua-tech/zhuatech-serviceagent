@@ -181,3 +181,11 @@ body:has(.ex-shell) > nav[aria-label]{display:none!important}
 .ex-related a:hover {background:#f7fbff}
 .ex-related a span:last-child{color:#075dc2}
 .ex-dialog .ex-hint {font-size:13px;color:#62758d;margin:0 0 18px}
+.ex-content .ex-controls{border-top:1px solid var(--border);margin:14px 0 0;padding:12px 0 0}
+.ex-controls .ex-title>div{display:flex;gap:8px;flex-wrap:wrap}
+.ex-controls .ex-title h3{white-space:nowrap}
+.ex-controls .ex-history li{overflow-wrap:anywhere}
+.ex-content .ex-adjust{padding:14px;background:#f7f9fc;border:1px solid #d9e3f1}
+.ex-content .ex-adjust p{margin:0}
+.ex-content .ex-adjust .ex-footer{padding:12px 0 0;gap:8px;display:flex;justify-content:flex-end}
+@media(max-width:640px){.ex-controls .ex-title{align-items:flex-start;flex-wrap:wrap;gap:8px}.ex-content .ex-adjust{padding:10px}}

@@ -5,7 +5,7 @@ import {useRouter} from 'vue-router'
 import {domain} from '../config/domain'
 import {useAuthStore} from '../stores/auth'
 import http from '../api/http'
-import {labels, roleNames, filters, filterArgs, writable, preparePlan, prepareReport, submissionKey, message, showTime} from './execution.mjs'
+import {amendment,movements,labels, roleNames, filters, filterArgs, writable, preparePlan, prepareReport, submissionKey, message, showTime} from './execution.mjs'
 import './execution.css'
 
 const toolSlot=ref(null)
@@ -122,6 +122,8 @@ function close() {
   if(saving.value)return
   dialog.value.close()
   view.value=null
+  changeForm.value=null
+  changeResult.value=''
   drawer.value=''
   lastAttempt.value=null
   uncertain.value=false
@@ -171,6 +173,8 @@ async function inspect(id, index=1, editing=false) {
     if (editing && (!detail.mayReport || !writable(detail.item))) {
       throw new Error('该任务状态已变化，请重新打开')
     }
+    changeForm.value=null
+    changeResult.value=''
     view.value=detail
     show(editing?'report':'detail')
     if (editing) newEntry()
@@ -197,7 +201,7 @@ async function submit() {
   feedback.value=''
   saving.value=true
   try {
-    const payload=lastAttempt.value || prepareReport(entry.value,task,submissionKey())
+    const payload=lastAttempt.value || {...prepareReport(entry.value,task,submissionKey()),revision:view.value.revision}
     lastAttempt.value=payload
     const result=await api('/'+task.id+'/reports',payload)
     receipt.value=result
@@ -250,6 +254,56 @@ onBeforeUnmount(()=>{
   controller?.abort()
   window.removeEventListener('storage',switchSession)
 })
+const changeForm=ref(null), changeActions=ref(null), changeResult=ref('')
+const olderRevision=computed(()=>view.value?.changes?.at(-1)?.revision||0)
+
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+function changeMode(action) {
+  if (busy.value||saving.value)return
+  feedback.value=changeResult.value=''
+  if(!action) { changeForm.value=null; return }
+  changeForm.value={action,note:'',plan:String(details.value.plan),date:details.value.date}
+  nextTick(()=>changeActions.value?.querySelector('input')?.focus())
+}
+
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+async function saveChange() {
+  if(saving.value||busy.value||!view.value?.mayPlan||!changeForm.value)return
+  const task=details.value, draft=changeForm.value
+  saving.value=true
+  feedback.value=''
+  try {
+    const body=amendment(draft,task,view.value.revision,queue.value.today)
+    const saved=await api('/'+task.id+'/interventions',body)
+    if(draft!==changeForm.value||!dialog.value?.open)return
+    saving.value=false
+    close()
+    success.value=task.no+' · '+movements[body.action]+'已生效'
+    await load(applied.value.page,false)
+    if(queue.value) {
+      await inspect(task.id)
+      if(details.value?.id===task.id)changeResult.value='已保存变更记录 #'+saved.revision
+    }
+  } catch(err) {
+    if(changeForm.value===draft)feedback.value=!err.response&&err.request?
+      '未收到确认，请刷新详情核对最新状态。':message(err)
+  } finally {saving.value=false}
+}
+
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+async function moreChanges() {
+  if(busy.value||saving.value||olderRevision.value<=1)return
+  const current=view.value
+  busy.value=true
+  feedback.value=''
+  try {
+    const data=await api('/'+current.item.id+'/interventions?before='+olderRevision.value)
+    if(view.value===current)current.changes.push(...data)
+  } catch(err) {
+    if(view.value===current)feedback.value=message(err)
+  } finally{busy.value=false}
+}
+
 </script>
 
 <template>
@@ -409,6 +463,49 @@ onBeforeUnmount(()=>{
             </div>
           </form>
           <template v-else>
+<section class="ex-controls" v-if="view.revision || (view.mayPlan&&details.state!=='COMPLETED')" aria-label="执行变更">
+              <div class="ex-title">
+                <h3>执行变更 · {{view.revision}}</h3>
+                <div v-if="view.mayPlan&&!changeForm">
+                  <button v-if="writable(details)" :disabled="busy" @click="changeMode('PAUSE')">暂停执行</button>
+                  <template v-if="details.state==='PAUSED'">
+                    <button :disabled="busy" @click="changeMode('REPLAN')">调整计划</button>
+                    <button :disabled="busy" class="ex-primary" @click="changeMode('RESUME')">恢复执行</button>
+                  </template>
+                </div>
+              </div>
+              <p v-if="changeResult" class="ex-success" role="status">{{changeResult}}</p>
+              <form v-if="changeForm" class="ex-grid ex-adjust" ref="changeActions" @submit.prevent="saveChange">
+                <p class="ex-wide" v-if="changeForm.action==='PAUSE'">暂停后，经办人暂时无法提交处理结果。</p>
+                <p class="ex-wide" v-if="changeForm.action==='RESUME'">恢复后可继续提交，剩余 {{details.plan-details.done}} {{domain.unitLabel}}。</p>
+                <template v-if="changeForm.action==='REPLAN'">
+                  <label>计划量 *（已完成 {{details.done}}）
+                    <input v-model.trim="changeForm.plan" required inputmode="numeric" maxlength="10" :disabled="saving">
+                  </label>
+                  <label>截止日期 *
+                    <input v-model="changeForm.date" type="date" :min="queue.today" max="2200-12-31" required :disabled="saving">
+                  </label>
+                  <p class="ex-wide">保存后仍为暂停状态。确认新计划无误后，选择“恢复执行”。</p>
+                </template>
+                <label class="ex-wide">变更原因 *
+                  <input v-model="changeForm.note" required minlength="4" maxlength="200" :disabled="saving" placeholder="请填写本次调整的业务原因">
+                </label>
+                <div class="ex-footer ex-wide">
+                  <button type="button" :disabled="saving" @click="changeMode('')">取消</button>
+                  <button class="ex-primary" type="submit" :disabled="busy||saving">{{saving?'保存中…':'确认'+movements[changeForm.action]}}</button>
+                </div>
+              </form>
+              <ol class="ex-history" v-if="view.changes?.length">
+                <li v-for="e in view.changes" :key="e.revision">
+                  <div><b>#{{e.revision}}　{{movements[e.action]}}</b><small>{{e.actor}} · {{new Date(e.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}}</small></div>
+                  <p v-if="e.action==='REPLAN'">计划量 {{e.oldPlan}} → {{e.newPlan}}　截止日 {{e.oldDue}} → {{e.newDue}}</p>
+                  <p v-else>{{labels[e.before]}} → {{labels[e.after]}}</p>
+                  <p>{{e.note}}</p>
+                </li>
+              </ol>
+              <button class="ex-link" v-if="olderRevision>1" :disabled="busy||saving" @click="moreChanges">查看更早变更</button>
+            </section>
+
             <div class="ex-title">
               <h3>关联业务核算</h3>
               <a class="ex-link" :href="sourceUrl(details)" target="_blank" rel="noopener noreferrer">核对本单</a>
@@ -426,7 +523,7 @@ onBeforeUnmount(()=>{
 
             <div class="ex-title">
               <h3>处理历史 · {{view.total}}</h3>
-              <button v-if="view.mayReport&&writable(details)" :disabled="busy" class="ex-primary" @click="newEntry">{{domain.reportAction}}</button>
+              <button v-if="!changeForm&&view.mayReport&&writable(details)" :disabled="busy" class="ex-primary" @click="newEntry">{{domain.reportAction}}</button>
             </div>
             <p v-if="receipt?.record===details.no" class="ex-success">提交已确认 · {{receipt.key}}</p>
             <p v-if="!view.total" class="ex-empty">暂无处理明细</p>
@@ -437,7 +534,7 @@ onBeforeUnmount(()=>{
                 <p v-if="e.note">{{e.note}}</p>
               </li>
             </ol>
-            <div v-if="view.total>view.size" class="ex-pager">
+            <div v-if="!changeForm&&view.total>view.size" class="ex-pager">
               <button :disabled="busy||view.page===1" @click="inspect(details.id,view.page-1)">上一页</button>
               <b>第 {{view.page}} 页</b>
               <button :disabled="busy||view.page*view.size>=view.total" @click="inspect(details.id,view.page+1)">下一页</button>

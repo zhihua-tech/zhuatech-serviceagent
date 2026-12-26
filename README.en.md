@@ -2,7 +2,7 @@
 
 ## Execution workspace and transaction history
 
-Create a scoped work item, report actual progress, review activity and open relevant exceptions in the detail view. Normal builds use the API; demo builds retain separate sample screens. Request IDs support receipt recovery and prevent double counting. Apply Flyway V3 before deploying. [User guide and request fields (Chinese)](docs/EXECUTION.md).
+Create a scoped work item, report actual progress, review activity and open relevant exceptions in the detail view. Normal builds use the API; demo builds retain separate sample screens. Request IDs support receipt recovery and prevent double counting. Supervisors can pause work, revise quantities and dates, and resume with a recorded reason. Replaying a receipt preserves the original progress. Apply migrations through Flyway V4 before deploying. [User guide and request fields (Chinese)](docs/EXECUTION.md).
 
 ## Exception handling and independent review
 

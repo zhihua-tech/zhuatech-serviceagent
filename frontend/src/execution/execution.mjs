@@ -77,3 +77,28 @@ export function message(error) {
     ?'网络中断，请核对处理记录或使用原请求号重试'
     :error.message||'请求失败'
 }
+
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export const movements=Object.freeze({PAUSE:'暂停执行',RESUME:'恢复执行',REPLAN:'调整计划'})
+
+/** 不依赖按钮显隐进行提交前校验。上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export function amendment(form,item,revision,today) {
+  const note=form.note.trim()
+  if (!Number.isInteger(revision)||revision<0||!item)throw new Error('请重新打开任务')
+  if (note.length<4||note.length>200||/[\u0000-\u001f\u007f-\u009f]/u.test(note)||!/[\p{L}\p{N}]/u.test(note)) {
+    throw new Error('请填写 4 到 200 个字符的变更原因')
+  }
+  const action=form.action
+  if (!Object.hasOwn(movements,action) ||
+      (action==='PAUSE'?!writable(item):item.state!=='PAUSED')) throw new Error('任务当前状态不支持此操作')
+  const body={action,revision,expectedDone:item.done,expectedIssues:item.issues,expectedState:item.state,note}
+  if(action==='REPLAN') {
+    body.plan=quantity(form.plan,item.done+1,2147483647,'计划量')
+    if (!/^\d{4}-\d\d-\d\d$/.test(form.date)||form.date<today||form.date>'2200-12-31'
+       ||!Number.isFinite(Date.parse(form.date))||new Date(form.date).toISOString().slice(0,10)!==form.date)
+      throw new Error('截止日须为今天至 2200 年之间的有效日期')
+    body.date=form.date
+    if(body.plan===item.plan&&body.date===item.date)throw new Error('未更改计划量或截止日期')
+  }
+  return body
+}
