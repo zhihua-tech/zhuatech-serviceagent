@@ -1,5 +1,9 @@
 [简体中文](README.md) | **English**
 
+## Execution workspace and transaction history
+
+Create a scoped work item, report actual progress, review activity and open relevant exceptions in the detail view. Normal builds use the API; demo builds retain separate sample screens. Request IDs support receipt recovery and prevent double counting. Apply Flyway V3 before deploying. [User guide and request fields (Chinese)](docs/EXECUTION.md).
+
 ## Exception handling and independent review
 
 On `/operations.html`, open a case from a flagged result. The server reruns the rule and locks the original reference fields. Compare the evidence, test a correction, submit it and have another reviewer return or close it. Track deadlines, revision conflicts and previous submissions. This is an internal review, not a transaction on the source system. Apply Flyway V2 before serving the new UI. [Workflow and API reference (Chinese)](docs/REVIEW-DESK.md).

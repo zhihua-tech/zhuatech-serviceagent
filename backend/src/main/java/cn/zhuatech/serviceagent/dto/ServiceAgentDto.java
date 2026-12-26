@@ -31,7 +31,7 @@ private ServiceAgentDto(){}
     /**
      * 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。
      */
-    public record ReportRequest(@NotBlank String operationName,@Positive int goodQty,@PositiveOrZero int defectQty,@Size(max=200) String remark){}
+    public record ReportRequest(@NotBlank String operationName,@Positive @tools.jackson.databind.annotation.JsonDeserialize(using = cn.zhuatech.serviceagent.workspace.StrictQuantity.class) int goodQty,@PositiveOrZero @tools.jackson.databind.annotation.JsonDeserialize(using = cn.zhuatech.serviceagent.workspace.StrictQuantity.class) int defectQty,@Size(max=200) String remark){}
     /**
      * 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。
      */

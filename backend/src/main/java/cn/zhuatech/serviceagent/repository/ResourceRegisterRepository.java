@@ -9,4 +9,10 @@ public interface ResourceRegisterRepository extends JpaRepository<ResourceRegist
 List<ResourceRegister> findAllByOrderByCodeAsc();/**
                                                                                                                                            * 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。
                                                                                                                                            */
-long countByStatus(ResourceRegister.Status status);}
+long countByStatus(ResourceRegister.Status status);
+  /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+  java.util.List<ResourceRegister> findByOperatingUnitActiveTrueOrderByCodeAsc();
+
+  /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+  java.util.List<ResourceRegister> findByOperatingUnitCodeAndOperatingUnitActiveTrueOrderByCodeAsc(String code);
+}

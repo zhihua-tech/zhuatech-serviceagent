@@ -107,10 +107,26 @@ export function attachDesk({request, guarded, status, schema, token, checkedPayl
   }
 
   /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+  /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+  function orderRef() {
+    const params=new URLSearchParams(location.search)
+    const no=params.get('no'), unit=params.get('unit'), task=params.get('task')
+    if(!no || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,31}$/.test(no) || !unit || !/^[1-9][0-9]{0,17}$/.test(task||''))return null
+    return {no,unit,task}
+  }
+
   async function start() {
     clear();
     session = token();
     await reload();
+    const ref=orderRef()
+    if(ref && desk.units.some(u=>u.code===ref.unit)){
+      $('desk-query').value=ref.no
+      filter.search=ref.no
+      await reload()
+    }
+    const target=location.hash.match(/^#desk\/([a-f0-9-]{36})$/)
+    if(target) await detail(target[1])
   }
 
   /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
@@ -198,6 +214,10 @@ export function attachDesk({request, guarded, status, schema, token, checkedPayl
     if (desk.units.length>1) {
       select.add(new Option('请选择部门',''),0);
       select.value='';
+    }
+    const selected=orderRef()
+    if (selected && selected.no.toLowerCase()===id.toLowerCase() && desk.units.some(u=>u.code===selected.unit)) {
+      select.value=selected.unit
     }
     label.append(select);
     content.append(business,el('p','请核实样例数据已替换为实际记录。确认登记后会保存该行输入和核算结果。','case-subtle'),label,el('h3','原始记录'));

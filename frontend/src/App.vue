@@ -6,4 +6,4 @@ import AiPracticalWorkbench from './components/AiPracticalWorkbench.vue'
 const route = useRoute()
 const auth = useAuthStore()
 </script>
-<template><router-view/><AiPracticalWorkbench v-if="route.path !== '/login' && auth.user"/></template>
+<template><router-view :key="$route.fullPath"/><AiPracticalWorkbench v-if="route.path !== '/login' && auth.user"/></template>
