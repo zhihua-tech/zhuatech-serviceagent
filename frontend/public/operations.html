@@ -70,10 +70,20 @@
     </select></label>
     <label>范围 <select id="desk-focus">
       <option value="ALL">全部可见</option><option value="MINE">待我处理</option>
-      <option value="REVIEW">待我复核</option><option value="LATE">已逾期</option>
+      <option value="REVIEW">待我复核</option>
     </select></label>
     <button class="primary">查询</button><button type="button" id="desk-reset">重置</button>
   </form>
+<nav id="desk-timing" aria-label="按处置期限筛选" class="desk-timing">
+  <button type="button" data-window="ALL" aria-pressed="true">全部 <strong>0</strong></button>
+  <button type="button" data-window="OVERDUE" aria-pressed="false">已逾期 <strong>0</strong></button>
+  <button type="button" data-window="TODAY" aria-pressed="false">今日到期 <strong>0</strong></button>
+  <button type="button" data-window="NEXT3" aria-pressed="false">未来三天 <strong>0</strong></button>
+  <button type="button" data-window="LATER" aria-pressed="false">三天后 <strong>0</strong></button>
+  <button type="button" data-window="ARCHIVED" aria-pressed="false">已办结 <strong>0</strong></button>
+  <span id="desk-day" role="status"></span>
+</nav>
+
   <div class="table-scroll">
     <table>
       <thead><tr><th>业务编号</th><th>所属部门</th><th>核对日期</th><th>原始结论</th>

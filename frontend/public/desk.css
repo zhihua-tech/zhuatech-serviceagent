@@ -87,3 +87,11 @@ body:has(#case-panel[open]) {overflow:hidden}
 #case-panel .case-top h2 {flex:1;min-width:0}
 #case-panel .case-history li span {display:block;margin-left:0}
 #case-panel .case-history li span::before {content:none}
+#desk-timing{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:0 0 10px}
+#desk-timing button{padding:0 10px;height:30px;min-height:30px;background:#fff;color:#41536d;border:1px solid #d4deeb;box-shadow:none;border-radius:2px;white-space:nowrap;font-size:13px}
+#desk-timing strong{font-weight:500;margin-left:6px;font-variant-numeric:tabular-nums}
+#desk-timing button[aria-pressed=true],#desk-timing button:hover:not(:disabled){color:#155bcc;background:#f2f7ff;border-color:#518ee3}
+#desk-timing button:focus-visible{outline:2px solid #145ddd;outline-offset:1px}
+#desk-timing button[data-window=OVERDUE]:not([aria-pressed=true]) strong{color:#b54125}
+#desk-day{font-size:12px;color:#54677f;margin-left:auto}
+@media(max-width:720px){#desk-timing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#desk-day{grid-column:1/-1;margin-left:0}#desk-timing button{min-height:36px}}

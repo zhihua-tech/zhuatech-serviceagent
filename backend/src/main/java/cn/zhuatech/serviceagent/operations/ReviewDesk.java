@@ -157,9 +157,10 @@ public class ReviewDesk {
    */
   @Transactional(readOnly = true)
   public Map<String, Object> list(
-      String name, String state, String focus, String search, int page) {
+      String name, String state, String focus, String search, int page, String band) {
     Actor a = actor(name);
-    String today = LocalDate.now(ZONE).toString();
+    LocalDate now = LocalDate.now(ZONE);
+    String today = now.toString();
     if (page < 1
         || page > 100000
         || !Set.of("ALL", "OPEN", "RETURNED", "PENDING", "CLOSED").contains(state))
@@ -201,7 +202,41 @@ public class ReviewDesk {
       }
       default -> throw new IllegalArgumentException("筛选条件不正确");
     }
-    long total = db.queryForObject("SELECT COUNT(*)" + scope, Long.class, args.toArray());
+    LocalDate businessDay = now;
+    java.sql.Date day = java.sql.Date.valueOf(businessDay);
+    java.sql.Date limit = java.sql.Date.valueOf(businessDay.plusDays(3));
+    // 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。
+    // 截止日只决定未办结项的区间，办结后仍保留业务原始截止日。
+    String bandSql =
+        """
+        CASE WHEN state='CLOSED' THEN 'ARCHIVED'
+             WHEN due_on < ? THEN 'OVERDUE'
+             WHEN due_on = ? THEN 'TODAY'
+             WHEN due_on <= ? THEN 'NEXT3'
+             ELSE 'LATER' END
+        """;
+    List<Object> all = new ArrayList<>(List.of(day, day, limit));
+    all.addAll(args);
+    Map<String, Long> buckets = new LinkedHashMap<>();
+    for (String nameOfBucket : List.of("OVERDUE", "TODAY", "NEXT3", "LATER", "ARCHIVED"))
+      buckets.put(nameOfBucket, 0L);
+    db.query(
+        "SELECT deadline_band,COUNT(*) AS hits FROM (SELECT "
+            + bandSql
+            + " AS deadline_band"
+            + scope
+            + ") scoped_cases GROUP BY deadline_band",
+        (org.springframework.jdbc.core.RowCallbackHandler)
+            rs -> buckets.put(rs.getString(1), rs.getLong(2)),
+        all.toArray());
+    long matches = buckets.values().stream().mapToLong(Long::longValue).sum();
+    if (!band.equals("ALL")) {
+      if (!buckets.containsKey(band)) throw new IllegalArgumentException("截止范围无效");
+      scope += " AND (" + bandSql + ")=?";
+      args.addAll(List.of(day, day, limit, band));
+    }
+    long total = band.equals("ALL") ? matches : buckets.get(band);
+
     args.add(PAGE);
     args.add((page - 1) * PAGE);
     var items =
@@ -218,27 +253,20 @@ public class ReviewDesk {
             .filter(u -> u.isActive() && (a.global() || u.getCode().equals(a.unit())))
             .map(u -> Map.of("code", u.getCode(), "name", u.getName()))
             .toList();
-    return Map.of(
-        "user",
-        a.name(),
-        "role",
-        a.role(),
-        "units",
-        available,
-        "rows",
-        items,
-        "total",
-        total,
-        "today",
-        today,
-        "size",
-        PAGE,
-        "fixed",
-        ReviewPolicy.FIXED,
-        "proof",
-        ReviewPolicy.PROOF,
-        "canOpen",
-        !a.role().equals("QUALITY"));
+    Map<String, Object> result = new LinkedHashMap<>();
+    result.put("user", a.name());
+    result.put("role", a.role());
+    result.put("units", available);
+    result.put("rows", items);
+    result.put("total", total);
+    result.put("bands", buckets);
+    result.put("matched", matches);
+    result.put("today", today);
+    result.put("size", PAGE);
+    result.put("fixed", ReviewPolicy.FIXED);
+    result.put("proof", ReviewPolicy.PROOF);
+    result.put("canOpen", !a.role().equals("QUALITY"));
+    return result;
   }
 
   /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */

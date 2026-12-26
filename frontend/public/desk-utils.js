@@ -49,3 +49,17 @@ export function diff(fields, opened, current) {
     changed: String(opened[f.key]) !== String(current[f.key])
   }));
 }
+
+/** 同一组统计必须与当前权限和查询命中数一致。上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export function deadlineTotals(bands,matched){
+  const result={ALL:matched}
+  let sum=0
+  for(const key of ['OVERDUE','TODAY','NEXT3','LATER','ARCHIVED']){
+    const count=bands?.[key]
+    if(!Number.isSafeInteger(count)||count<0)throw new Error('期限汇总不可用，请刷新')
+    sum+=count
+    result[key]=count
+  }
+  if(!Number.isSafeInteger(sum)||sum!==matched)throw new Error('台账汇总已变化，请刷新')
+  return Object.freeze(result)
+}

@@ -21,7 +21,7 @@ function setup() {
     value:'', hidden:false, dataset:{}, children:[], textContent:'',
     replaceChildren(...nodes) { this.children = nodes; this.textContent = ''; },
     append(...nodes) { this.children.push(...nodes); },
-    scrollIntoView(){},reset(){},querySelector(){return element();},focus(){}, setAttribute(){}, addEventListener(name,fn){ this[name]=fn; }
+    scrollIntoView(){},reset(){},querySelectorAll(){return []},querySelector(){return element();},focus(){}, setAttribute(){}, addEventListener(name,fn){ this[name]=fn; }
   });
   const els = Object.fromEntries(Array.from(markup.matchAll(/ id="([^"]+)"/g), m => [m[1], {...element(), id:m[1]}]));
   const el = id => { assert.ok(els[id],id); return els[id]; };
@@ -36,7 +36,7 @@ function setup() {
       mock.sent.push(url);
       if (mock.delayed) return mock.delayed;
       const data=url.endsWith('/login')?{token:'session-test'}:url.endsWith('/schema')?schema:
-        url.includes('/cases?')?{user:'operator',role:'DOMAIN_USER',units:[],rows:[],total:0,size:20,fixed:[],canOpen:true}:
+        url.includes('/cases?')?{user:'operator',role:'DOMAIN_USER',units:[],rows:[],matched:0,bands:{OVERDUE:0,TODAY:0,NEXT3:0,LATER:0,ARCHIVED:0},total:0,size:20,fixed:[],canOpen:true}:
         url.endsWith('/movement')?{counts:{},baselineDate:'2026-01-01',currentDate:'2026-01-02',changes:[{id:'X',inputState:'输入调整',inputChanges:[{label:'核对数量',before:'1',after:'2',delta:'1'}],group:'新增',fields:[],reason:'private'}]}:
         {recordCount:1,results:[{id:'X',decision:'PASS',reason:'private'}]};
       return {status:mock.code,ok:mock.code===200,json:async()=>({data})};

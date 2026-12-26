@@ -1,5 +1,5 @@
 /* 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
-import {states,verbs,roles,splitEvidence,draft,bodyFor,pages,diff} from './desk-utils.js';
+import {deadlineTotals,states,verbs,roles,splitEvidence,draft,bodyFor,pages,diff} from './desk-utils.js';
 
 /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
 export function attachDesk({request, guarded, status, schema, token, checkedPayload, format}) {
@@ -7,7 +7,7 @@ export function attachDesk({request, guarded, status, schema, token, checkedPayl
   const panel = $('case-panel');
   const content = $('case-body');
   let desk = null, current = 1, session = null;
-  let filter = {state:'ALL',focus:'ALL',search:''};
+  let filter = {state:'ALL',focus:'ALL',band:'ALL',search:''};
 
   /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
   function el(tag, message = '', style = '') {
@@ -35,6 +35,12 @@ export function attachDesk({request, guarded, status, schema, token, checkedPayl
 
   /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
   function clear() {
+    $('desk-day').textContent=''
+    $('desk-timing').querySelectorAll('[data-window]').forEach(b=>{
+      b.querySelector('strong').textContent='0'
+      b.setAttribute('aria-pressed',String(b.dataset.window==='ALL'))
+    })
+
     close();
     $('desk').hidden = true;
     $('desk-lines').replaceChildren();
@@ -42,7 +48,7 @@ export function attachDesk({request, guarded, status, schema, token, checkedPayl
     $('desk-search').reset();
     desk = session = null;
     current = 1;
-    filter = {state:'ALL', focus:'ALL', search:''};
+    filter = {state:'ALL', focus:'ALL',band:'ALL', search:''};
   }
 
   /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
@@ -101,6 +107,13 @@ export function attachDesk({request, guarded, status, schema, token, checkedPayl
       const row=el('tr'); row.append(empty);
       $('desk-lines').append(row);
     }
+    const totalsByBand=deadlineTotals(data.bands,data.matched);
+    $('desk-timing').querySelectorAll('[data-window]').forEach(btn=>{
+      const band=btn.dataset.window
+      btn.setAttribute('aria-pressed',String(band===filter.band))
+      btn.querySelector('strong').textContent=String(totalsByBand[band])
+    })
+    $('desk-day').textContent='统计日期 '+data.today
     $('desk-count').textContent='共 '+data.total+' 条';
     $('desk-page').textContent=current+' / '+pages(data.total,data.size);
     updatePager();
@@ -326,17 +339,27 @@ export function attachDesk({request, guarded, status, schema, token, checkedPayl
   $('desk-search').onsubmit=event=>{
     event.preventDefault();
     work(async()=>{
-      filter={state:$('desk-state').value,focus:$('desk-focus').value,search:$('desk-query').value.trim()};
+      filter={state:$('desk-state').value,focus:$('desk-focus').value,band:'ALL',search:$('desk-query').value.trim()};
       await reload();
       status('查询完成。','success');
     });
   };
   $('desk-reset').onclick=()=>work(async()=>{
     $('desk-search').reset();
-    filter={state:'ALL',focus:'ALL',search:''};
+    filter={state:'ALL',focus:'ALL',band:'ALL',search:''};
     await reload();
     status('已重置筛选条件。','success');
   });
+  $('desk-timing').onclick=ev=>{
+    const btn=ev.target.closest('button[data-window]')
+    if(!btn || btn.getAttribute('aria-pressed')==='true')return
+    work(async()=>{
+      const prior=filter
+      filter={...prior,band:btn.dataset.window}
+      try {await reload(1);status('处置期限已更新。','success')}
+      catch(err){filter=prior;throw err}
+    })
+  }
   $('desk-back').onclick=()=>work(async()=>{await reload(current-1);status('查询完成。','success');});
   $('desk-more').onclick=()=>work(async()=>{await reload(current+1);status('查询完成。','success');});
   $('case-exit').onclick=close;

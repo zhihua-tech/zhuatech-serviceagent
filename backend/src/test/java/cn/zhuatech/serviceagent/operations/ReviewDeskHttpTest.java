@@ -322,4 +322,48 @@ class ReviewDeskHttpTest {
             .path("total")
             .asInt());
   }
+
+  /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+  @Test
+  void deadlinesUseBusinessDaysAndInheritSearchRoleAndOwnership() throws Exception {
+    String ref = code(), id = open("planner", ref);
+    String q = "?search=" + ref + "&band=";
+    var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"));
+    String[] names = {"OVERDUE", "TODAY", "NEXT3", "NEXT3", "LATER"};
+    int[] offsets = {-1, 0, 1, 3, 4};
+    for (int k = 0; k < offsets.length; k++) {
+      db.update(
+          "UPDATE ops_case SET due_on=? WHERE case_id=?",
+          java.sql.Date.valueOf(today.plusDays(offsets[k])),
+          id);
+      var row = json.readTree(check(200, "planner", q + names[k], null)).path("data");
+      assertEquals(1, row.path("total").asInt());
+      assertEquals(1, row.path("bands").path(names[k]).asInt());
+      assertEquals(id, row.path("rows").get(0).path("ticket").path("id").asString());
+      assertEquals(
+          0,
+          json.readTree(check(200, "planner", q + "ARCHIVED", null))
+              .path("data")
+              .path("total")
+              .asInt());
+      var other = json.readTree(check(200, "operator", q + names[k], null)).path("data");
+      assertEquals(0, other.path("bands").path(names[k]).asInt());
+      assertEquals(0, other.path("total").asInt());
+    }
+    check(400, "planner", q + "UNKNOWN", null);
+    check(403, "operator", q + "ALL&focus=REVIEW", null);
+    db.update(
+        "UPDATE ops_case SET state='CLOSED',due_on=? WHERE case_id=?",
+        java.sql.Date.valueOf(today.minusDays(2)),
+        id);
+    var closed = json.readTree(check(200, "planner", q + "ARCHIVED", null)).path("data");
+    assertEquals(1, closed.path("total").asInt());
+    assertEquals(0, closed.path("bands").path("OVERDUE").asInt());
+    assertEquals(
+        0,
+        json.readTree(check(200, "planner", q + "ALL&focus=LATE", null))
+            .path("data")
+            .path("total")
+            .asInt());
+  }
 }
