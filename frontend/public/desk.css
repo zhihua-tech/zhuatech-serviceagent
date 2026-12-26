@@ -104,3 +104,7 @@ body:has(#case-panel[open]) {overflow:hidden}
 #case-panel .desk-batch span,#case-panel .desk-batch b {word-break:break-word;white-space:normal;font-size:13px}
 #case-panel .desk-batch input[type=checkbox] {width:14px;height:14px;min-width:0;appearance:auto;accent-color:#2566cf;margin:2px 0 0;padding:0}
 @media(max-width:740px){#case-panel .desk-batch label{grid-template-columns:18px minmax(0,1fr) max-content}#case-panel .desk-batch span:last-child{grid-column:2/4}}
+#desk-export[hidden]{display:none!important}
+#desk-export{font-size:13px;line-height:1.4;white-space:nowrap}
+#desk-export:disabled{opacity:.6;cursor:not-allowed}
+#desk-export:focus-visible{outline:2px solid #2469e6;outline-offset:1px}

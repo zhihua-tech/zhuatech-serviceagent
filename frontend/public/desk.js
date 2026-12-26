@@ -1,5 +1,5 @@
 /* 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
-import {flaggedPage,pickedRows,deadlineTotals,states,verbs,roles,splitEvidence,draft,bodyFor,pages,diff} from './desk-utils.js';
+import {checkedExport,downloadAllowed,exportCsv,flaggedPage,pickedRows,deadlineTotals,states,verbs,roles,splitEvidence,draft,bodyFor,pages,diff} from './desk-utils.js';
 
 /** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
 export function attachDesk({request, guarded, status, schema, token, checkedPayload, format}) {
@@ -38,6 +38,7 @@ export function attachDesk({request, guarded, status, schema, token, checkedPayl
     const batch=$('open-page-batch')
     if(batch){batch.hidden=true;batch.onclick=null}
 
+    $('desk-export').hidden=true
     $('desk-day').textContent=''
     $('desk-timing').querySelectorAll('[data-window]').forEach(b=>{
       b.querySelector('strong').textContent='0'
@@ -110,6 +111,7 @@ export function attachDesk({request, guarded, status, schema, token, checkedPayl
       const row=el('tr'); row.append(empty);
       $('desk-lines').append(row);
     }
+    $('desk-export').hidden=!downloadAllowed(data.role)
     const totalsByBand=deadlineTotals(data.bands,data.matched);
     $('desk-timing').querySelectorAll('[data-window]').forEach(btn=>{
       const band=btn.dataset.window
@@ -403,6 +405,50 @@ export function attachDesk({request, guarded, status, schema, token, checkedPayl
     } else cell.textContent='—';
     tr.append(cell);
   }
+
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+  async function exportQueue() {
+    const origin=desk,active=session
+    ensureSession(active)
+    const input={
+      state:$('desk-state').value,focus:$('desk-focus').value,
+      search:$('desk-query').value.trim()
+    }
+    const expected={...filter}
+    function assertCurrent() {
+      ensureSession(active)
+      if(desk!==origin||Object.keys(expected).some(k=>filter[k]!==expected[k])||
+        Object.keys(input).some(k=>input[k]!==expected[k])||$('desk-state').value!==input.state||
+        $('desk-focus').value!==input.focus||$('desk-query').value.trim()!==input.search) {
+        throw new Error('条件已改变，请查询后再导出')
+      }
+    }
+    assertCurrent()
+    const entries=await checkedExport(origin,async index=>{
+      assertCurrent()
+      const answer=await access('?'+new URLSearchParams({...expected,page:String(index)}))
+      assertCurrent()
+      return answer
+    })
+    assertCurrent()
+    const payload=exportCsv(entries,states)
+    const file=new Blob([payload],{type:'text/csv;charset=utf-8'})
+    const url=URL.createObjectURL(file)
+    const link=el('a')
+    try{
+      link.href=url
+      link.download='异常清单-'+origin.today+'-'+expected.band+'-'+entries.length+'.csv'
+      document.body.append(link)
+      link.click()
+    } finally {
+      link.remove()
+      URL.revokeObjectURL(url)
+    }
+    status('已生成 '+entries.length+' 条异常清单，统计日期 '+origin.today+'。','success')
+  }
+
+  $('desk-export').onclick=()=>work(exportQueue)
+
 
   $('desk-refresh').onclick=()=>work(async()=>{
     await reload(current);

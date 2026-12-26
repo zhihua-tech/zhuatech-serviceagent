@@ -86,3 +86,63 @@ export function pickedRows(options,flags){
   if(!rows.length||rows.length>20)throw new Error('请选择 1 至 20 条记录')
   return rows
 }
+
+/** 仅核对业务清单，不导出原始请求、处置意见、用户凭据或权限配置。上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export function downloadAllowed(role) {
+  return role==='QUALITY'||role==='ADMIN'
+}
+
+/** 不允许表格将业务编号、用户名或异常文本解释为公式。上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export function csvField(input) {
+  let s=String(input??'').normalize('NFC').replace(/[\x00-\x1f\x7f-\x9f\u2028\u2029]/gu,' ')
+  const dangerous=/^[=+@-]/u.test(s.normalize('NFKC').replace(/^[\s\p{Cf}]+/u,''))
+  if(dangerous||/^0\d+$/u.test(s)||/^\d{15,}$/u.test(s))s="'"+s
+  return '"'+s.replaceAll('"','""')+'"'
+}
+
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export function exportCsv(entries,labels) {
+  const output=[['业务编号','所属部门','核对日期','核对结论','处置状态','责任人','截止日期','期限状态','修订号']]
+  for(const {ticket:t,overdue} of entries) {
+    if(!Object.hasOwn(labels,t.state)||!['HOLD','REVIEW'].includes(t.severity))throw new Error('发现未知业务状态，请刷新台账')
+    output.push([t.record,t.unit,t.asOf,t.severity==='HOLD'?'暂不满足':'需复核',labels[t.state],
+      t.owner,t.due,t.state==='CLOSED'?'已办结':overdue?'已逾期':'未逾期',t.revision])
+  }
+  return '\uFEFF'+output.map(row=>row.map(csvField).join(',')).join('\r\n')+'\r\n'
+}
+
+/** 以已应用的查询为准，每页重做授权检查；数据漂移时不生成残缺的清单。上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export async function checkedExport(anchor,readPage) {
+  if(!downloadAllowed(anchor?.role))throw new Error('仅复核人或管理员可导出')
+  if(!anchor.total)throw new Error('当前查询无可导出的记录')
+  if(!Number.isSafeInteger(anchor.total)||anchor.total<0||anchor.total>500||!Number.isSafeInteger(anchor.size)||anchor.size<1)
+    throw new Error('每次最多导出 500 条，请缩小编号或期限范围')
+  const items=[],seen=new Set()
+  const pages=Math.ceil(anchor.total/anchor.size)
+  if(pages>25)throw new Error('查询超过 25 页，请缩小范围')
+  const error='台账已变化，请刷新核对后再导出'
+  const check=data=>{
+    if(!data || ['role','user','size','today','total','matched'].some(k=>data[k]!==anchor[k])
+      ||!Array.isArray(data.rows)||!data.bands||Object.keys(anchor.bands).some(k=>data.bands[k]!==anchor.bands[k]))
+      throw new Error(error)
+  }
+  for(let i=1;i<=pages;i++){
+    const data=await readPage(i)
+    check(data)
+    if(data.rows.length!==Math.min(anchor.size,anchor.total-items.length))throw new Error(error)
+    for(const row of data.rows) {
+      const key=row?.ticket?.id
+      if(typeof key!=='string'||!key||seen.has(key))throw new Error(error)
+      seen.add(key);items.push(row)
+    }
+  }
+  if(pages>1){
+    for(let i=1;i<=pages;i++){
+      const verify=await readPage(i)
+      check(verify)
+      if(JSON.stringify(verify.rows)!==JSON.stringify(items.slice((i-1)*anchor.size,i*anchor.size)))
+         throw new Error(error)
+    }
+  }
+  return items
+}
