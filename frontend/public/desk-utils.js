@@ -1,0 +1,51 @@
+/* 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export const states = {OPEN:'待处理', RETURNED:'已退回', PENDING:'待复核', CLOSED:'已办结'};
+export const verbs = {OPEN:'登记异常', CLAIM:'接管处理', SUBMIT:'提交复核', RETURN:'退回修改', CLOSE:'确认办结'};
+export const roles = {ADMIN:'管理员', DOMAIN_USER:'经办人', DOMAIN_OPERATOR:'业务主管', QUALITY:'复核人'};
+
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export function splitEvidence(events) {
+  const chain = events.filter(e => e.evidence);
+  if (!chain.length || events.some((e, i) => e.revision !== i)) {
+    throw new Error('处置记录不完整，请刷新后重新核对。');
+  }
+  return {opened:chain[0].evidence, current:chain.at(-1).evidence};
+}
+
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export function draft(row, changes, locked) {
+  const merged = {...row};
+  for (const [field,value] of Object.entries(changes)) {
+    if (field === 'id' || !Object.hasOwn(row,field) || locked.includes(field)) {
+      throw new Error('修正范围超出原记录');
+    }
+    merged[field] = String(value).trim();
+  }
+  return merged;
+}
+
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export function bodyFor(action, version, note, row) {
+  const reason = note.trim();
+  if (reason.length < 4 || reason.length > 200 || !/[\p{L}\p{N}]/u.test(reason) || /[\u0000-\u001f\u007f]/.test(reason)) {
+    throw new Error('依据须为 4–200 字的单行文字');
+  }
+  if (!Number.isSafeInteger(version) || version < 0 || !Object.hasOwn(verbs,action) || action === 'OPEN') {
+    throw new Error('请重新打开记录');
+  }
+  if (action === 'SUBMIT' && !row) throw new Error('请填写修正数据');
+  return {action, version, note:reason, ...(action === 'SUBMIT' ? {row} : {})};
+}
+
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export function pages(total, size) {
+  return Math.max(1, Math.ceil(total / size));
+}
+
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export function diff(fields, opened, current) {
+  return fields.map(f => ({
+    ...f, before: String(opened[f.key] ?? '—'), after:String(current[f.key] ?? '—'),
+    changed: String(opened[f.key]) !== String(current[f.key])
+  }));
+}

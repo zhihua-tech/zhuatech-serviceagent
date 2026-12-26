@@ -1,5 +1,9 @@
 [简体中文](README.md) | **English**
 
+## Exception handling and independent review
+
+On `/operations.html`, open a case from a flagged result. The server reruns the rule and locks the original reference fields. Compare the evidence, test a correction, submit it and have another reviewer return or close it. Track deadlines, revision conflicts and previous submissions. This is an internal review, not a transaction on the source system. Apply Flyway V2 before serving the new UI. [Workflow and API reference (Chinese)](docs/REVIEW-DESK.md).
+
 ## Preview and import a review ledger
 
 Open /operations.html and expand the CSV panel after signing in. Columns in this project's template: id, backlog, incoming, minutesPerCase, agents, minutesPerAgent, reservedPct.
@@ -37,7 +41,7 @@ This repository is intended for learning, technical evaluation, and non-commerci
 
 This release adds an authenticated, structured batch workspace at `/operations.html`, backed by project-specific deterministic calculations, explicit validation, explainable decisions, and CSV/JSON exports. Decimal values are preserved exactly; no external model call is made.
 
-Results are **read-only decision support**, not approvals or posted transactions. The feature does not send payments, sign contracts, destroy records, or control devices, and does not certify the whole application for production. See [the calculation contract and API guide](docs/OPERATIONS-REVIEW.md).
+Calculations alone are **read-only decision support**, not approvals or posted transactions. The feature does not send payments, sign contracts, destroy records, or control devices, and does not certify the whole application for production. See [the calculation contract and API guide](docs/OPERATIONS-REVIEW.md).
 ## Product Scope
 
 - **Primary users:** Business operators, domain reviewers, AI teams, and administrators.

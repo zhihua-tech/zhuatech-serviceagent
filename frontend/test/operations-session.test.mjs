@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 
 const asset = file => readFile(new URL('../public/' + file, import.meta.url), 'utf8');
-const source = [await asset('ledger-csv.js'),await asset('ledger-import.js'),await asset('operations.js')]
+const source = [await asset('ledger-csv.js'),await asset('ledger-import.js'),await asset('desk-utils.js'),await asset('desk.js'),await asset('operations.js')]
     .join('\n').replaceAll('export ','');
 const markup = await asset('operations.html');
 const utils = await asset('operations-utils.js');
@@ -21,20 +21,22 @@ function setup() {
     value:'', hidden:false, dataset:{}, children:[], textContent:'',
     replaceChildren(...nodes) { this.children = nodes; this.textContent = ''; },
     append(...nodes) { this.children.push(...nodes); },
-    focus(){}, setAttribute(){}, addEventListener(name,fn){ this[name]=fn; }
+    scrollIntoView(){},reset(){},querySelector(){return element();},focus(){}, setAttribute(){}, addEventListener(name,fn){ this[name]=fn; }
   });
   const els = Object.fromEntries(Array.from(markup.matchAll(/ id="([^"]+)"/g), m => [m[1], {...element(), id:m[1]}]));
   const el = id => { assert.ok(els[id],id); return els[id]; };
   const mock = { code:200, token:'session-A', sent:[] };
   const context = vm.createContext({
     document:{ getElementById:el, createElement:element,createDocumentFragment:element, querySelectorAll:()=>Object.values(els) },
+    location:{hash:'#desk'},
     window:{ addEventListener:(k,f)=>{listeners[k]=f;} },
     localStorage:{getItem:()=>mock.token},AbortController,DOMException,setTimeout,clearTimeout,
-    TextDecoder,TextEncoder,btoa,confirm:()=>true,
+    URLSearchParams, TextDecoder,TextEncoder,btoa,confirm:()=>true,
     fetch: async (url,options) => {
       mock.sent.push(url);
       if (mock.delayed) return mock.delayed;
       const data=url.endsWith('/login')?{token:'session-test'}:url.endsWith('/schema')?schema:
+        url.includes('/cases?')?{user:'operator',role:'DOMAIN_USER',units:[],rows:[],total:0,size:20,fixed:[],canOpen:true}:
         url.endsWith('/movement')?{counts:{},baselineDate:'2026-01-01',currentDate:'2026-01-02',changes:[{id:'X',inputState:'输入调整',inputChanges:[{label:'核对数量',before:'1',after:'2',delta:'1'}],group:'新增',fields:[],reason:'private'}]}:
         {recordCount:1,results:[{id:'X',decision:'PASS',reason:'private'}]};
       return {status:mock.code,ok:mock.code===200,json:async()=>({data})};
@@ -54,6 +56,9 @@ function setup() {
   }
   function empty() {
     assert.equal(el('workspace').hidden,true);
+    assert.equal(el('desk').hidden,true);
+    assert.equal(el('case-body').children.length,0);
+    assert.equal(el('desk-actor').textContent,'');
     for (const id of ['input-body','result-body','delta-body','metrics','delta-context']) assert.equal(el(id).children.length,0,id);
     assert.equal(el('delta-summary').textContent,'');
     assert.equal(vm.runInContext('[rows.length, schema, baseline, lastInput, report, comparison, ephemeralToken].filter(Boolean).length',context),0);

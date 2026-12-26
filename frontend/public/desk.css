@@ -1,0 +1,89 @@
+/* 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+.desk form {margin:16px 0;justify-content:flex-start;gap:14px}
+.desk label,#case-panel label {display:flex;align-items:center;gap:8px}
+.desk input {width:176px}
+.desk [data-late] {color:#bd321e}
+.desk tbody tr:hover {background:#f4f8ff}
+.desk button.link-action, #result-body button.link-action {color:#135bcc;background:none;border:0;padding:0;height:auto}
+.desk button.link-action:hover,#result-body button.link-action:hover {text-decoration:underline}
+#case-panel {width:min(850px,96vw);max-width:100vw;max-height:95vh;border:0;padding:0;
+  color:#24354b;background:#fff;box-shadow:0 6px 24px #10244233;overflow-y:auto;overscroll-behavior:contain}
+#case-panel::backdrop {background:#11203355}
+#case-panel[open] {display:flex;flex-direction:column}
+.case-top,#case-tip {padding:14px 22px;background:white;flex:none;border-bottom:1px solid #dee5ed}
+.case-top {display:flex;align-items:center;justify-content:space-between;gap:16px}
+.case-top h2 {overflow-wrap:anywhere}
+#case-body {overflow:auto;padding:0 22px 16px;min-height:0}
+#case-panel table {min-width:0;width:100%;table-layout:fixed}
+#case-panel th,#case-panel td {white-space:normal;overflow-wrap:anywhere;line-height:1.55;padding:8px 10px}
+#case-panel input,#case-panel select,#case-panel textarea {min-width:0;width:100%;border:1px solid #c6d0dc;border-radius:2px;padding:6px 9px;background:white;color:inherit;font:inherit}
+#case-panel textarea {height:76px;resize:vertical}
+#case-panel .case-note {margin:15px 0 12px;display:grid}
+#case-panel .case-bar {display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center}
+#case-panel .case-edited {background:#edf5ff;color:#004ab3;font-weight:600}
+#case-panel .case-history {list-style:none;padding:0;margin:8px 0 16px;border-left:2px solid #ced9e8}
+#case-panel .case-history li {padding:5px 14px;line-height:1.65;overflow-wrap:anywhere}
+#case-panel .case-history li span {color:#62728a;margin-left:12px;font-size:12px}
+#case-panel .case-history p {margin:0;color:#26374d}
+#case-panel .case-subtle {font-size:12px;margin:10px 0;color:#50617a}
+#case-tip {border-top:1px solid #e5e9ef;border-bottom:none;color:#bf321c;overflow-wrap:anywhere}
+#case-tip:empty {display:none}
+.desk[hidden],#case-panel [hidden] {display:none}
+@media (max-width:680px) {
+  .desk label,.desk label>* {flex:1;min-width:105px}
+  #case-body {padding:0 12px 12px}
+  #case-panel {width:100vw;margin:auto}
+  #case-panel th,#case-panel td {padding:6px 4px;font-size:13px}
+  .case-top,#case-tip {padding:10px 12px}
+  #case-panel .case-history li span {display:block;margin:0}
+}
+
+#case-panel .case-history li span::before {content:' · '}
+#case-panel .case-top h2 {font-size:16px;line-height:1.5}
+#case-panel .case-top button {flex-shrink:0}
+#case-panel .case-history summary {padding:5px 0;cursor:pointer;color:#145abc}
+#case-panel .case-history details {margin:0;background:transparent;border:none;padding:0}
+#case-panel .case-history .case-edited {background:#eaf3ff}
+.desk select {border:1px solid #ccd6e0;background:#fff;border-radius:2px;padding:7px 9px;color:inherit;font:inherit}
+.desk form label {white-space:nowrap}
+#case-panel .case-bar {position:sticky;bottom:-1px;background:#fff;border-top:1px solid #e4e9ef;padding:14px 0 9px;margin:12px 0 0}
+#case-panel .case-bar button:not(.primary) {background:#fff}
+#case-panel .case-bar button:hover:not(.primary) {background:#f2f7ff}
+#case-panel .case-note textarea:focus {outline:2px solid #4684d7;outline-offset:2px}
+#case-panel .case-note textarea {resize:vertical}
+#case-panel .case-bar button {flex:none}
+body:has(#case-panel[open]) {overflow:hidden}
+@media (max-width:680px) {
+  #case-panel {max-height:100dvh;width:100vw;height:100dvh}
+  #case-panel .case-history li span::before {content:''}
+  #case-panel .case-top {padding:9px 12px}
+  #case-panel .case-top h2 {font-size:15px}
+  #case-panel .case-bar {justify-content:space-between}
+  #case-panel .case-bar button {padding:8px 10px}
+  #case-panel table:has(input,select) th:first-child {width:32%}
+  #case-panel table:has(input,select) th:nth-child(2) {width:23%}
+  #case-panel input,#case-panel select {padding:6px 4px}
+  #case-panel .case-history li span {display:block;margin-left:0}
+  .desk form label {flex-basis:100%;justify-content:space-between}
+  .desk form label>* {flex:0 1 75%;width:75%}
+  .desk .pager {gap:6px;flex-wrap:wrap}
+}
+
+#case-panel .case-history li span {display:block;margin-left:0}
+#case-panel .case-history li span::before {content:none}
+#case-panel .case-subtle {line-height:1.6}
+#case-panel .case-top h2 {flex:1;min-width:0}
+#case-panel[open] .case-top {gap:8px}
+
+#case-panel summary {font-weight:400}
+#case-panel details table {margin:6px 0}
+#case-panel .case-state {font-weight:600;color:#185baf}
+#case-panel .case-bar button:disabled {cursor:wait}
+.desk .pager > :first-child {margin-right:auto}
+.desk .toolbar button,.desk .pager button {height:34px}
+.desk .toolbar input,.desk .toolbar select {height:34px}
+#case-panel .case-meta {display:flex;flex-wrap:wrap;gap:8px 16px;margin:14px 0;line-height:1.55}
+#case-panel .case-subtle {line-height:1.6}
+#case-panel .case-top h2 {flex:1;min-width:0}
+#case-panel .case-history li span {display:block;margin-left:0}
+#case-panel .case-history li span::before {content:none}
